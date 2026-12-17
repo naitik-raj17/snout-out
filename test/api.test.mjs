@@ -37,6 +37,13 @@ test('puppies are urgent and counted', async () => {
   assert.equal(spots[0].cell, '28.610_77.210');
 });
 
+test('a litter Rekognition only calls "Dog" is still urgent; a pair of adults is not', async () => {
+  labels = [label('Dog', 3)];
+  assert.equal((await report()).urgent, true);
+  labels = [label('Dog', 2)];
+  assert.equal((await report()).urgent, false);
+});
+
 test('adult cat is accepted, not urgent', async () => {
   labels = [label('Cat', 1)];
   const r = await report();

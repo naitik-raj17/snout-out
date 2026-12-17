@@ -8,7 +8,7 @@ Built for **Winter Hacks, Bharat Builds Tour** (WeMakeDevs x AWS Builder Center)
 
 ## Status
 
-- [x] Report with a photo: Amazon Rekognition checks for a dog or cat and marks puppies and kittens urgent
+- [x] Report with a photo: Amazon Rekognition checks for a dog or cat and marks puppies, kittens and groups of three or more urgent
 - [x] List of spots that need help
 - [ ] Web app, volunteer claims, joining duplicate reports
 - [ ] Cold-night email
