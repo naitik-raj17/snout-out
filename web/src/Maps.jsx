@@ -14,11 +14,11 @@ const PAW = '<svg class="paw" viewBox="0 0 64 56" aria-hidden="true"><ellipse cx
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Creates the map once. `ready` turns true when it's loaded AND on screen: a hidden map can't be fitted.
-function useMap(view) {
+function useMap(view, options) {
   const box = useRef(null), [map, setMap] = useState(null), [loaded, setLoaded] = useState(false), [visible, setVisible] = useState(false), [broken, setBroken] = useState(false)
   useEffect(() => {
     let m
-    try { m = new maplibregl.Map({ container: box.current, ...view, attributionControl: false, dragRotate: false, pitchWithRotate: false }) }
+    try { m = new maplibregl.Map({ container: box.current, ...view, ...options, attributionControl: false, dragRotate: false, pitchWithRotate: false }) }
     catch { setBroken(true); return } // no WebGL: the list still works
     m.touchZoomRotate.disableRotation()
     m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
@@ -169,4 +169,26 @@ export function PlacePicker({ value, onChange, loc, locStatus, onLocate, minZoom
     <div className="where" role="status"><Icon name="pin" /><span><b>{far ? t(locStatus === 'finding' ? 'locating' : 'zoomIn') : address || t('pinned')}</b>
       <small>{far ? t(locStatus === 'blocked' ? 'blockedShort' : 'pickHow') : loc && !touched.current ? t('accuracy', Math.max(5, Math.round(loc.acc))) : t('pickHow')}</small></span></div>
   </div>
+}
+
+// Shiver spots: a heat layer from a month of reports, with the busiest places numbered
+export function HeatMap({ places, points }) {
+  const t = useT(), { box, map, ready, loaded, broken } = useMap(INDIA, { interactive: false })
+  useEffect(() => {
+    if (!map || !loaded) return
+    const data = { type: 'FeatureCollection', features: points.map(([lat, lon, weight]) => ({ type: 'Feature', properties: { weight }, geometry: { type: 'Point', coordinates: [lon, lat] } })) }
+    if (map.getSource('heat')) return map.getSource('heat').setData(data)
+    map.addSource('heat', { type: 'geojson', data })
+    map.addLayer({ id: 'heat', type: 'heatmap', source: 'heat', paint: { 'heatmap-weight': ['interpolate', ['linear'], ['get', 'weight'], 0, 0, 4, 1], 'heatmap-radius': 46, 'heatmap-intensity': 0.55, 'heatmap-opacity': 0.85,
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,77,109,0)', 0.15, 'rgba(255,159,28,.55)', 0.5, 'rgba(255,77,109,.8)', 1, '#E0123F'] } })
+  }, [map, loaded, points])
+  useEffect(() => {
+    if (!ready) return
+    const marks = places.map((p, i) => new maplibregl.Marker({ element: Object.assign(document.createElement('span'), { className: 'rank', textContent: i + 1 }) }).setLngLat([p.lon, p.lat]).addTo(map))
+    const b = new maplibregl.LngLatBounds()
+    for (const p of places) b.extend([p.lon, p.lat])
+    map.fitBounds(b, { padding: 70, maxZoom: 15, duration: 0 })
+    return () => marks.forEach(m => m.remove())
+  }, [map, ready, places.map(p => `${p.lat},${p.lon}`).join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="map" ref={box} data-ready={ready} role="img" aria-label={t('heatLabel', places.length)}>{broken && <p className="dashed">{t('mapBroken')}</p>}</div>
 }

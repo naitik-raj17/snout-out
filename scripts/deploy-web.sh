@@ -2,7 +2,7 @@
 # Builds web/ with the stack's settings and publishes it to Amplify Hosting.
 # Usage: ./scripts/deploy-web.sh [stack-name]    (BUILD_ONLY=1 builds without publishing)
 set -euo pipefail
-STACK="${1:-garam-kona}"
+STACK="${1:-snout-out}"
 export AWS_DEFAULT_REGION="${AWS_REGION:-ap-south-1}" AWS_PAGER=""
 cd "$(dirname "$0")/../web"
 OUT=$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].Outputs' --output json)

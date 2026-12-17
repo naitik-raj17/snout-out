@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand, QueryCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-
-export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+import { PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { ddb } from './db.mjs';
 
 export const cellOf = (lat, lon) => `${lat.toFixed(3)}_${lon.toFixed(3)}`; // about 100 m
 
@@ -26,21 +24,23 @@ async function nearbySpot(lat, lon) {
   const found = await Promise.all(cells.map(cell => ddb.send(new QueryCommand({ TableName: process.env.SPOTS_TABLE,
     IndexName: 'cell-index', KeyConditionExpression: 'cell = :c', ExpressionAttributeValues: { ':c': cell } }))));
   return found.flatMap(r => r.Items ?? [])
-    .filter(s => s.status !== 'DONE' && !isGone(s) && lastSeen(s) > Date.now() - 6 * HOUR)
+    .filter(s => !s.demo && s.status !== 'DONE' && // a real report never joins demo data, which gets deleted
+      !isGone(s) && lastSeen(s) > Date.now() - 6 * HOUR)
     .map(s => ({ ...s, away: metresBetween(s, { lat, lon }) }))
     .filter(s => s.away <= 100).sort((a, b) => a.away - b.away)[0];
 }
 
-export async function createOrMergeSpot({ lat, lon, photoKey, note, urgent, animals }) {
+export async function createOrMergeSpot({ lat, lon, photoKey, note, urgent, animals, injured = false, injuryReason }) {
   const TableName = process.env.SPOTS_TABLE, match = await nearbySpot(lat, lon);
   if (match) { // same animals, reported again: add the photo, count the report
     try {
       const { Attributes } = await ddb.send(new UpdateCommand({ TableName, Key: { spotId: match.spotId },
-        UpdateExpression: 'SET photos = list_append(photos, :p), reports = reports + :one, urgent = :u, animals = :a, note = :n, lastSeenAt = :now REMOVE goneBy',
+        UpdateExpression: 'SET photos = list_append(photos, :p), reports = reports + :one, urgent = :u, animals = :a, note = :n, lastSeenAt = :now, injured = :i, injuryReason = :r REMOVE goneBy',
         ConditionExpression: '#s <> :done',
         ExpressionAttributeNames: { '#s': 'status' },
         ExpressionAttributeValues: { ':p': [photoKey], ':one': 1, ':done': 'DONE', ':u': match.urgent || urgent,
-          ':a': Math.max(match.animals, animals), ':n': match.note || note, ':now': Date.now() },
+          ':a': Math.max(match.animals, animals), ':n': match.note || note, ':now': Date.now(),
+          ':i': match.injured || injured, ':r': match.injuryReason ?? injuryReason ?? null },
         ReturnValues: 'ALL_NEW' }));
       return { ...Attributes, merged: true };
     } catch (e) { // closed a moment ago: these animals need a new spot
@@ -48,18 +48,7 @@ export async function createOrMergeSpot({ lat, lon, photoKey, note, urgent, anim
     }
   }
   const spot = { spotId: randomUUID(), lat, lon, cell: cellOf(lat, lon), status: 'OPEN',
-    urgent, animals, note, photos: [photoKey], reports: 1, reportedAt: Date.now(), lastSeenAt: Date.now() };
+    urgent, animals, note, injured, injuryReason: injuryReason ?? null, photos: [photoKey], reports: 1, reportedAt: Date.now(), lastSeenAt: Date.now() };
   await ddb.send(new PutCommand({ TableName, Item: spot }));
   return spot;
-}
-
-export async function scanAll(TableName) {
-  const items = [];
-  let ExclusiveStartKey;
-  do {
-    const r = await ddb.send(new ScanCommand({ TableName, ExclusiveStartKey }));
-    items.push(...(r.Items ?? []));
-    ExclusiveStartKey = r.LastEvaluatedKey;
-  } while (ExclusiveStartKey);
-  return items;
 }
