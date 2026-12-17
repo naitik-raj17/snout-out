@@ -87,7 +87,7 @@ Resources:
 
   WebApp:           # files are uploaded by scripts/deploy-web.sh
     Type: AWS::Amplify::App
-    Properties: {Name: garam-kona}
+    Properties: {Name: snout-out}
 
   WebBranch:
     Type: AWS::Amplify::Branch
