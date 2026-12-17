@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { call, deviceId, uploadPhoto } from './api.js'
 import { kindOf, metresBetween, whatsappUrl } from './spot.js'
 import { useT } from './i18n.js'
+import { Contact, Photo, Steps } from './parts.jsx'
 import { Card, Icon, useAddress } from './ui.jsx'
 
 const Login = lazy(() => import('./Login.jsx'))
@@ -32,6 +33,22 @@ function Kit({ id }) {
   </Card>
 }
 
+// Injured animal: who to call, send the case, and follow it
+function Rescue({ spot, user, refresh }) {
+  const t = useT(), r = spot.rescue, [busy, setBusy] = useState(false), [error, setError] = useState(), [message, setMessage] = useState()
+  const send = async () => {
+    setBusy(true); setError()
+    try { setMessage(await call(`/spots/${spot.spotId}/handoff`, { method: 'POST', auth: true, body: {} })) } catch (e) { setError(e) }
+    await refresh(); setBusy(false)
+  }
+  return <Card tag={t('INJURED')} kind="INJURED" className="hurt"><h2>{t('mayBeHurt')}</h2><p>{t(spot.injuryReason === 'ai' ? 'hurtAi' : 'hurtReporter')} {t('notVet')}</p>
+    {r?.status && <><b>{t('rescueHas', r.name)}</b><Steps status={r.status} /></>}
+    {error && <p className="error" role="alert">{t.error(error)}</p>}
+    {message ? <Contact demo={message.demo} href={message.whatsapp} className="btn whatsapp" icon="share">{t('openWhatsapp')}</Contact>
+      : r && !r.status && (user ? <button className="btn pink" disabled={busy} onClick={send}>{t('sendTo', r.name)}</button> : <a className="btn dark small" href="#/settings">{t('loginToSend')}</a>)}
+    {r ? <Contact demo={spot.demo} href={`tel:${r.phone}`} className="btn small" icon="call">{t('callRescue')}</Contact> : <p><b>{t('noRescue')}</b></p>}</Card>
+}
+
 export default function Spot({ spot, user, mine, loc, go, refresh }) {
   const t = useT(), address = useAddress(spot), tried = useRef(false)
   const [busy, setBusy] = useState(), [error, setError] = useState(), [vote, setVote] = useState(), [did, setDid] = useState(false)
@@ -54,7 +71,7 @@ export default function Spot({ spot, user, mine, loc, go, refresh }) {
 
   const close = e => {
     const file = e.target.files[0]
-    if (file) run('done', async () => { await post('done', { afterPhotoKey: await uploadPhoto(file) }, true); setDid(true); window.scrollTo(0, 0) })
+    if (file) run('done', async () => { const kit = JSON.parse(localStorage.getItem(`kit:${spot.spotId}`) || '[]'); const r = await post('done', { afterPhotoKey: await uploadPhoto(file), box: kit.includes('kit2') }, true); setDid(r.earned ?? {}); window.scrollTo(0, 0) })
   }
   const seen = here => run('seen', async () => { await post('seen', { here, device: deviceId() }); setVote(here ? 'votedYes' : 'votedNo') })
   if (open && go && !user) return <Suspense fallback={<p>…</p>}><Login /></Suspense>
@@ -64,8 +81,9 @@ export default function Spot({ spot, user, mine, loc, go, refresh }) {
   const directions = <a className="btn small" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lon}`}><Icon name="pin" />{t('directions')}</a>
 
   if (mine) return <div className="stack">
-    <Card tag={t('youGoing')} kind="CLAIMED" className="spot-card"><div className="spot-row"><img className="URGENT" src={spot.photoUrl} alt={t('photoOf')} />
+    <Card tag={t('youGoing')} kind="CLAIMED" className="spot-card"><div className="spot-row"><Photo small className="URGENT" spot={spot} />
       <div><h2>{name}</h2><small>{[address, away].filter(Boolean).join(' · ')}</small></div></div>{directions}</Card>
+    {spot.injured && <Rescue spot={spot} user={user} refresh={refresh} />}
     <Kit id={spot.spotId} />
     {problem}
     <div className="stack tight"><label className={`btn pink ${busy ? 'off' : ''}`}><input type="file" accept="image/*" capture="environment" onChange={close} disabled={!!busy} />
@@ -75,18 +93,21 @@ export default function Spot({ spot, user, mine, loc, go, refresh }) {
 
   if (done) return <div className="stack finished">
     <div><h1 className="big">{t(did ? 'did' : 'DONE')}</h1><p>{t(did ? 'didSub' : 'warmSub', spot.animals)}</p></div>
-    {spot.afterUrl ? <Compare spot={spot} /> : <Card tag={t(kind)} kind={kind} className="photo-card"><img src={spot.photoUrl} alt={t('photoOf')} /></Card>}
+    {spot.afterUrl && spot.photoUrl ? <Compare spot={spot} /> : <Card tag={t(kind)} kind={kind} className="photo-card"><Photo spot={spot} src={spot.afterUrl ?? spot.photoUrl} /></Card>}
+    {did.boops && <div className="tiles two"><div><b>+{did.boops}</b>{t('boopsWord')}</div><div><b>{did.badges.length}</b>{t('newBadges')}</div></div>}
+    {did.badges?.length > 0 && <p className="dashed">{t('newBadge')} <b>{did.badges.map(b => t('b_' + b)).join(', ')}</b>. <a href="#/quests">{t('seeQuests')}</a></p>}
     <p className="dashed">{name} · {t('closed', t.ago(spot.doneAt))}</p>
     <a className="btn whatsapp" href={whatsappUrl(spot, t)} target="_blank" rel="noreferrer"><Icon name="share" />{t('share')}</a>
     <a className="btn dark" href="#/"><Icon name="map" />{t('toMap')}</a>
   </div>
 
   return <div className="stack">
-    <Card tag={t(kind)} kind={kind} className="photo-card"><img src={spot.photoUrl} alt={t('photoOf')} /></Card>
+    <Card tag={t(kind)} kind={kind} className="photo-card">{spot.injured && <span className="tag corner left INJURED">{t('INJURED')}</span>}<Photo spot={spot} /></Card>
     <div><h2 className="title">{name}</h2>
       <ul className="chips">{away && <li>{away}</li>}<li>{t.ago(spot.reportedAt)}</li>{spot.note && <li>{t('animals', spot.animals)}</li>}<li>{t('reports', spot.reports)}</li></ul></div>
     <section className="place"><Icon name="pin" /><span><b>{address || t('pinned')}</b></span>
       <a className="link" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lon}`}>{t('directions')}</a></section>
+    {spot.injured && <Rescue spot={spot} user={user} refresh={refresh} />}
     <Card><div><h2>{t('still')}</h2><small>{t('seen', t.ago(spot.lastSeenAt ?? spot.reportedAt))}</small></div>
       {vote ? <p role="status">{t(vote)}</p> : <div className="pair">
         <button className="btn yellow small" disabled={!!busy} onClick={() => seen(true)}><Icon name="check" />{t('stillYes')}</button>

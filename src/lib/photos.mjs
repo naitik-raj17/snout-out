@@ -33,7 +33,8 @@ async function checkAnimal(Bytes) {
   const animals = Math.max(count('Dog') + count('Cat'), animal ? 1 : 0);
   // Puppies score ~100 up close, but in wide shots of a litter only ~55, the same as adult dogs.
   // So a group of 3 or more is urgent too: a false alarm costs less than a missed litter.
-  return { animal, animals, urgent: names.includes('Puppy') || names.includes('Kitten') || animals >= 3 };
+  const hurt = ['Blood', 'Wound', 'Injury'].some(n => names.includes(n)); // a hint only: AI isn't a vet
+  return { animal, animals, hurt, urgent: names.includes('Puppy') || names.includes('Kitten') || animals >= 3 };
 }
 
 // Replaces each face (plus a margin) with a few large flat blocks, which can't be reversed

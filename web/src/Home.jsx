@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { GetApp } from './GetApp.jsx'
 import { kindOf, metresBetween, needsHelp } from './spot.js'
 import { useT } from './i18n.js'
+import { Photo } from './parts.jsx'
 import { Card, Dog, Icon, Logo } from './ui.jsx'
 
 const NEAR = 5000
@@ -15,7 +16,8 @@ export function Hero({ spots, loc, low }) {
 function SpotCard({ s, loc }) {
   const t = useT(), kind = kindOf(s), done = s.status === 'DONE'
   return <Card tag={t(kind)} kind={kind} className="spot-card" data-id={s.spotId}>
-    <div className="spot-row"><img className={kind} src={done && s.afterUrl ? s.afterUrl : s.photoUrl} alt="" loading="lazy" />
+    {s.injured && !done && <span className="tag corner left INJURED">{t('INJURED')}</span>}
+    <div className="spot-row"><Photo small className={kind} spot={s} src={done && s.afterUrl ? s.afterUrl : s.photoUrl} />
       <div><a className="name" href={`#/spot/${s.spotId}`}>{s.note || t('animals', s.animals)}</a>
         <small>{[s.note && t('animals', s.animals), loc && t('km', metresBetween(loc, s)), t.ago(done ? s.doneAt : s.lastSeenAt ?? s.reportedAt)].filter(Boolean).join(' · ')}</small></div></div>
     {needsHelp(s) && <a className="btn dark small" href={`#/spot/${s.spotId}/go`}>{t('help')}</a>}
@@ -46,6 +48,7 @@ export default function Home({ spots, error, gps, filter, setFilter, findMe, ask
     {spots?.length === 0 && <Card className="empty"><Dog asleep /><h2>{t('emptyTitle')}</h2><p>{t('empty')}</p><a className="btn pink" href="#/report"><Icon name="camera" />{t('report')}</a></Card>}
     {spots?.length > 0 && shown.length === 0 && <p className="dashed">{t(filter === 'near' ? 'noneNear' : 'noneHere')}</p>}
     {shown?.map(s => <SpotCard key={s.spotId} s={s} loc={loc} />)}
+    <div className="pair links"><a className="btn small" href="#/blankets"><Icon name="blanket" />{t('blankets')}</a><a className="btn small" href="#/snoutfest"><Icon name="paw" />{t('snoutfest')}</a></div>
     <Card><h2>{t('how')}</h2><ol className="bullets"><li>{t('how1')}</li><li>{t('how2')}</li><li>{t('how3')}</li></ol><p>{t('safety')}</p></Card>
     <GetApp />
     <p className="center"><b>{t('tagline')}</b></p>

@@ -2,6 +2,12 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Snout Out - winter help for street dogs and cats
 
+Parameters:
+  AdminKey:         # for POST /demo/cold-night; that route is off while this is empty
+    Type: String
+    NoEcho: true
+    Default: ''
+
 Globals:
   Function:
     Runtime: nodejs22.x
@@ -12,6 +18,11 @@ Globals:
       Variables:
         SPOTS_TABLE: !Ref SpotsTable
         VOLUNTEERS_TABLE: !Ref VolunteersTable
+        RESCUES_TABLE: !Ref RescuesTable
+        HANDOFFS_TABLE: !Ref HandoffsTable
+        NEEDS_TABLE: !Ref NeedsTable
+        EVENTS_TABLE: !Ref EventsTable
+        RSVPS_TABLE: !Ref RsvpsTable
         PHOTO_BUCKET: !Ref PhotoBucket
         ALERTS_TOPIC: !Ref AlertsTopic
         APP_URL: !Sub https://main.${WebApp.DefaultDomain}
@@ -45,6 +56,9 @@ Resources:
         'POST /upload-url': {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
         'POST /reports': {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
         'POST /spots/{id}/seen': {ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10}
+        'GET /case/{token}': {ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10}
+        'POST /case/{token}': {ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10}
+        'POST /demo/cold-night': {ThrottlingRateLimit: 1, ThrottlingBurstLimit: 2}
       Auth:             # used by the volunteer routes (claim, done, volunteer)
         Authorizers:
           Cognito:
@@ -73,6 +87,45 @@ Resources:
       AttributeDefinitions: [{AttributeName: sub, AttributeType: S}]
       KeySchema: [{AttributeName: sub, KeyType: HASH}]
 
+  RescuesTable:     # animal rescues we can hand injured animals to
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: rescueId, AttributeType: S}]
+      KeySchema: [{AttributeName: rescueId, KeyType: HASH}]
+
+  HandoffsTable:    # one per injured spot; the token is the rescue's secret link
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: spotId, AttributeType: S}, {AttributeName: token, AttributeType: S}]
+      KeySchema: [{AttributeName: spotId, KeyType: HASH}]
+      GlobalSecondaryIndexes:
+        - IndexName: token-index
+          KeySchema: [{AttributeName: token, KeyType: HASH}]
+          Projection: {ProjectionType: ALL}
+
+  NeedsTable:       # Blanket board
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: needId, AttributeType: S}]
+      KeySchema: [{AttributeName: needId, KeyType: HASH}]
+
+  EventsTable:      # Snoutfest
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: eventId, AttributeType: S}]
+      KeySchema: [{AttributeName: eventId, KeyType: HASH}]
+
+  RsvpsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: eventId, AttributeType: S}, {AttributeName: sub, AttributeType: S}]
+      KeySchema: [{AttributeName: eventId, KeyType: HASH}, {AttributeName: sub, KeyType: RANGE}]
+
   PhotoBucket:      # private; phones upload and view through short-lived links
     Type: AWS::S3::Bucket
     Properties:
@@ -84,6 +137,7 @@ Resources:
 
   AlertsTopic:      # cold-night emails; each subscription only receives its own volunteer's messages
     Type: AWS::SNS::Topic
+    Properties: {DisplayName: Snout Out}
 
   WebApp:           # files are uploaded by scripts/deploy-web.sh
     Type: AWS::Amplify::App
@@ -111,9 +165,16 @@ Resources:
       CodeUri: src/
       Handler: api.handler
       MemorySize: 1024    # blurring faces needs CPU
+      Environment: {Variables: {ADMIN_KEY: !Ref AdminKey}}
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref SpotsTable}
         - DynamoDBCrudPolicy: {TableName: !Ref VolunteersTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref HandoffsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref NeedsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref RsvpsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref RescuesTable}
+        - DynamoDBReadPolicy: {TableName: !Ref EventsTable}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertsTopic.TopicName}
         - S3CrudPolicy: {BucketName: !Ref PhotoBucket}
         - Version: '2012-10-17'
           Statement:
@@ -129,6 +190,18 @@ Resources:
         Done:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/done', Method: POST, Auth: {Authorizer: Cognito}}}
         Me:        {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /volunteer, Method: GET, Auth: {Authorizer: Cognito}}}
         SaveMe:    {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /volunteer, Method: POST, Auth: {Authorizer: Cognito}}}
+        Hotspots: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/hotspots', Method: GET}}
+        Packs: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/packs', Method: GET}}
+        Quests: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/quests', Method: POST, Auth: {Authorizer: Cognito}}}
+        Handoff: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/handoff', Method: POST, Auth: {Authorizer: Cognito}}}
+        Case: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/case/{token}', Method: GET}}
+        CaseMove: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/case/{token}', Method: POST}}
+        Needs: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/needs', Method: GET}}
+        Pledge: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/needs/{id}/pledge', Method: POST, Auth: {Authorizer: Cognito}}}
+        Delivered: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/needs/{id}/delivered', Method: POST, Auth: {Authorizer: Cognito}}}
+        EventList: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/events', Method: GET}}
+        Rsvp: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/events/{id}/rsvp', Method: POST, Auth: {Authorizer: Cognito}}}
+        ColdNight: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/demo/cold-night', Method: POST}}
 
   ExpiryFn:
     Type: AWS::Serverless::Function
@@ -137,7 +210,7 @@ Resources:
       Handler: jobs.expire
       Policies: [DynamoDBCrudPolicy: {TableName: !Ref SpotsTable}]
       Events:
-        Often: {Type: ScheduleV2, Properties: {ScheduleExpression: rate(15 minutes)}}
+        Often: {Type: ScheduleV2, Properties: {Name: !Sub '${AWS::StackName}-expiry', ScheduleExpression: rate(15 minutes)}}
 
   NudgeFn:
     Type: AWS::Serverless::Function
@@ -152,7 +225,7 @@ Resources:
       Events:
         Evening:
           Type: ScheduleV2
-          Properties: {ScheduleExpression: 'cron(0 19 * * ? *)', ScheduleExpressionTimezone: Asia/Kolkata}
+          Properties: {Name: !Sub '${AWS::StackName}-nudge', ScheduleExpression: 'cron(0 19 * * ? *)', ScheduleExpressionTimezone: Asia/Kolkata}
 
 Outputs:
   ApiUrl:

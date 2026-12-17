@@ -3,9 +3,10 @@ export const needsHelp = s => s.status === 'OPEN'
 export const isStale = s => s.status === 'OPEN' && Date.now() - (s.lastSeenAt ?? s.reportedAt) > 12 * HOUR
 export const kindOf = s => s.status !== 'OPEN' ? s.status : isStale(s) ? 'STALE' : s.urgent ? 'URGENT' : 'OPEN'
 
+const hurt = s => s.injured && s.status !== 'DONE' ? 0 : 1
 const ORDER = ['URGENT', 'OPEN', 'STALE', 'CLAIMED', 'DONE']
 export const sortSpots = spots => [...spots].sort((a, b) =>
-  ORDER.indexOf(kindOf(a)) - ORDER.indexOf(kindOf(b)) || b.reportedAt - a.reportedAt)
+  hurt(a) - hurt(b) || ORDER.indexOf(kindOf(a)) - ORDER.indexOf(kindOf(b)) || b.reportedAt - a.reportedAt)
 
 export const spotUrl = s => `${location.origin}/#/spot/${s.spotId}`
 export const shareText = (s, t) => (s.status === 'DONE' ? t('shareDone') : t('shareText', s.animals, s.note))

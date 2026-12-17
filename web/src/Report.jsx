@@ -18,6 +18,7 @@ function Reported({ spot }) {
       <div className="pair"><button className="btn small" onClick={copy}>{t(copied ? 'copied' : 'copy')}</button>
         {navigator.share && <button className="btn small" onClick={() => navigator.share({ text: shareText(spot, t), url: spotUrl(spot) }).catch(() => {})}>{t('more')}</button>}</div>
     </Card>
+    {spot.injured && <Card tag={t('INJURED')} kind="INJURED" className="hurt"><p>{t('hurtNext')}</p><a className="btn small" href={`#/spot/${spot.spotId}`}><Icon name="call" />{t('findRescue')}</a></Card>}
     <p className="dashed">{t('found', spot.animals, spot.urgent)} {spot.facesHidden > 0 && t('faces', spot.facesHidden)}</p>
     <p className="center small-text">{t('safety')}</p>
     <a className="btn dark" href="#/"><Icon name="map" />{t('toMap')}</a>
@@ -28,7 +29,7 @@ export default function Report({ gps, onSent }) {
   const t = useT()
   const [file, setFile] = useState(), [preview, setPreview] = useState()
   const [place, setPlace] = useState(), [picking, setPicking] = useState(false), opened = useRef(false), address = useAddress(place)
-  const [note, setNote] = useState(''), [young, setYoung] = useState(false)
+  const [note, setNote] = useState(''), [young, setYoung] = useState(false), [hurt, setHurt] = useState(false)
   const [busy, setBusy] = useState(false), [error, setError] = useState(), [result, setResult] = useState()
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function Report({ gps, onSent }) {
     e.preventDefault(); setBusy(true); setError()
     try {
       const photoKey = await uploadPhoto(file)
-      setResult(await call('/reports', { method: 'POST', body: { photoKey, ...place, note: note.trim(), young } }))
+      setResult(await call('/reports', { method: 'POST', body: { photoKey, ...place, note: note.trim(), young, hurt } }))
       window.scrollTo(0, 0); onSent()
     } catch (err) { setError(err) }
     setBusy(false)
@@ -69,6 +70,7 @@ export default function Report({ gps, onSent }) {
           <button type="button" className="link" onClick={openMap}>{t('change')}</button></section>}
       <label className="field">{t('note')}<input value={note} maxLength={200} placeholder={t('notePh')} onChange={e => setNote(e.target.value)} /></label>
       <label className="check solo"><input type="checkbox" checked={young} onChange={e => setYoung(e.target.checked)} /><b>{t('young')}</b></label>
+      <label className="check solo"><input type="checkbox" checked={hurt} onChange={e => setHurt(e.target.checked)} /><span><b>{t('looksHurt')}</b><small>{t('looksHurtSub')}</small></span></label>
       {error && <p className="error" role="alert">{t.error(error)}</p>}
       <p className="center small-text">{t('noAccount')}</p>
       <button className="btn pink" disabled={busy || !place}><Icon name="send" />{t(busy ? 'sending' : 'send')}</button>
