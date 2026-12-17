@@ -55,7 +55,8 @@ export function hideFaces({ data, width, height }, boxes) {
 
 async function blurFaces(Bytes) {
   const { FaceDetails = [] } = await rek.send(new DetectFacesCommand({ Image: { Bytes } }));
-  const boxes = FaceDetails.filter(f => f.Confidence >= 80).map(f => f.BoundingBox);
+  // No confidence cutoff: turned-away faces score under 90, and animals are rarely mistaken for people
+  const boxes = FaceDetails.map(f => f.BoundingBox);
   if (!boxes.length) return { bytes: Bytes, facesHidden: 0 };
   let image;
   try { image = jpeg.decode(Bytes, { maxResolutionInMP: 20, maxMemoryUsageInMB: 400 }); } catch { throw unreadable(); }

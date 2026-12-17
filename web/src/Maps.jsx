@@ -5,16 +5,18 @@ import { kindOf } from './spot.js'
 import { useT } from './i18n.js'
 
 const INDIA = [22.8, 79.5]
-const GLYPH = { URGENT: '!', OPEN: '🐾', STALE: '?', CLAIMED: '→', DONE: '✓' }
+const PAW = '<svg class="paw" viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="32" cy="39" rx="15" ry="13"/><circle cx="11" cy="26" r="7"/><circle cx="23" cy="12" r="7.5"/><circle cx="41" cy="12" r="7.5"/><circle cx="53" cy="26" r="7"/></svg>'
+const GLYPH = { URGENT: '!', OPEN: PAW, STALE: '?', CLAIMED: '→', DONE: '✓' }
 const pin = (kind, active) => L.divIcon({ className: '', iconSize: [36, 36], iconAnchor: [18, 18],
   html: `<span class="pin ${kind} ${active ? 'active' : ''}">${GLYPH[kind]}</span>` })
 
 const Tiles = () => <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
 
-function Resize() { // the map is hidden on phones while another screen is open
+function Resize() { // also drops Leaflet's own credit; OpenStreetMap's stays. The map is hidden on phones while another screen is open
   const map = useMap()
   useEffect(() => {
+    map.attributionControl.setPrefix(false)
     const o = new ResizeObserver(() => map.invalidateSize())
     o.observe(map.getContainer())
     return () => o.disconnect()

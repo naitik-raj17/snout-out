@@ -180,7 +180,7 @@ test('cold-night email goes only to volunteers with open spots near them', async
 
 test('the public photo is a new copy with faces hidden', async () => {
   labels = [label('Dog', 1)];
-  faces = [{ Confidence: 99, BoundingBox: { Left: 0.25, Top: 0.25, Width: 0.5, Height: 0.5 } }];
+  faces = [{ Confidence: 60, BoundingBox: { Left: 0.25, Top: 0.25, Width: 0.5, Height: 0.5 } }];
   const r = await report();
   assert.equal(r.facesHidden, 1);
   assert.match(spots[0].photos[0], /^spots\//); // never the uploaded file, which could still be swapped
