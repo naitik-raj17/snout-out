@@ -1,5 +1,5 @@
 {
-  "name": "paala-alert",
+  "name": "garam-kona",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,8 +7,9 @@
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.1192.0",
-    "@aws-sdk/client-polly": "^3.1192.0",
+    "@aws-sdk/client-rekognition": "^3.1192.0",
     "@aws-sdk/client-s3": "^3.1192.0",
-    "@aws-sdk/lib-dynamodb": "^3.1192.0"
+    "@aws-sdk/lib-dynamodb": "^3.1192.0",
+    "@aws-sdk/s3-request-presigner": "^3.1192.0"
   }
 }

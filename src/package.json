@@ -1,7 +1,8 @@
 {
-  "name": "paala-alert-functions",
+  "name": "garam-kona-functions",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Lambda handlers. AWS SDK v3 is provided by the Lambda Node.js runtime."
+  "description": "Lambda handlers. The rest of AWS SDK v3 comes from the Lambda Node.js runtime.",
+  "dependencies": { "@aws-sdk/s3-request-presigner": "^3" }
 }
