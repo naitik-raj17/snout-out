@@ -10,7 +10,7 @@ const en = {
   animals: n => n === 1 ? '1 animal' : `${n} animals`, reports: n => n === 1 ? '1 report' : `${n} reports`,
   seen: ago => `Seen ${ago}`, closed: ago => `Helped ${ago}`,
   safety: "Leave bedding and food nearby. Never touch or pick up an animal you don't know.",
-  takePhoto: 'Take a photo', retake: 'Take it again', photoHint: 'Stay a few steps away. People’s faces are hidden before the photo goes on the map.',
+  takePhoto: 'Take a photo', retake: 'Take it again', photoHint: 'Stay a few steps away, and keep people out of the photo. We hide any faces we find.',
   where: 'Where is the animal?', locating: 'Finding your location…', located: 'Wrong place? Tap the map to move the pin.', noLocation: 'We can’t see your location. Tap the map where the animal is.',
   note: 'Add a note (optional)', notePh: '3 puppies under the tea stall', young: 'There are puppies or kittens',
   send: 'Send report', sending: 'Checking the photo…', 
@@ -39,7 +39,7 @@ const hi = {
   animals: n => `${n} जानवर`, reports: n => `${n} सूचना`,
   seen: ago => `${ago} देखा गया`, closed: ago => `${ago} मदद मिली`,
   safety: 'बिस्तर और खाना पास में रख दें। अनजान जानवर को न छुएँ, न उठाएँ।',
-  takePhoto: 'फ़ोटो लें', retake: 'दोबारा लें', photoHint: 'कुछ कदम दूर रहें। नक्शे पर आने से पहले लोगों के चेहरे छिपा दिए जाते हैं।',
+  takePhoto: 'फ़ोटो लें', retake: 'दोबारा लें', photoHint: 'कुछ कदम दूर रहें और फ़ोटो में लोगों को न लें। जो चेहरे हमें दिखते हैं, उन्हें हम छिपा देते हैं।',
   where: 'जानवर कहाँ है?', locating: 'आपकी जगह ढूँढ रहे हैं…', located: 'जगह गलत है? निशान हटाने के लिए नक्शे पर दबाएँ।', noLocation: 'आपकी जगह नहीं मिली। नक्शे पर वहाँ दबाएँ जहाँ जानवर है।',
   note: 'कुछ लिखें (ज़रूरी नहीं)', notePh: 'चाय की दुकान के नीचे 3 पिल्ले', young: 'यहाँ पिल्ले या बिल्ली के बच्चे हैं',
   send: 'सूचना भेजें', sending: 'फ़ोटो जाँच रहे हैं…',
@@ -76,6 +76,7 @@ export const makeT = lang => Object.assign((key, ...args) => {
   error: e => langs[lang].errors?.[e.message] ?? e.message,
   ago(ms) {
     const mins = Math.round((ms - Date.now()) / 60e3), f = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
+    if (mins > -2) return lang === 'hi' ? 'अभी-अभी' : 'just now'
     return mins > -60 ? f.format(Math.min(mins, 0), 'minute') : mins > -1440 ? f.format(Math.round(mins / 60), 'hour') : f.format(Math.round(mins / 1440), 'day')
   },
   time: ms => new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }).format(ms),

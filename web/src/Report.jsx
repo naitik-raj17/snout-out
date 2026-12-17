@@ -45,7 +45,7 @@ export default function Report({ onSent }) {
   const camera = <input type="file" accept="image/*" capture="environment" onChange={pick} disabled={busy} />
   return <form className="stack" onSubmit={send}>
     <h1>{t('report')}</h1>
-    {!file ? <label className="btn camera">{camera}<span aria-hidden="true" className="paw">🐾</span>{t('takePhoto')}</label> : <>
+    {!file ? <label className="btn camera">{camera}<svg className="paw" viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="32" cy="39" rx="15" ry="13"/><circle cx="11" cy="26" r="7"/><circle cx="23" cy="12" r="7.5"/><circle cx="41" cy="12" r="7.5"/><circle cx="53" cy="26" r="7"/></svg>{t('takePhoto')}</label> : <>
       {preview && <img className="photo" src={preview} alt={t('photoOf')} />}
       <label className="btn quiet">{camera}{t('retake')}</label>
     </>}

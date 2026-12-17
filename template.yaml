@@ -105,7 +105,7 @@ Resources:
         - S3CrudPolicy: {BucketName: !Ref PhotoBucket}
         - Version: '2012-10-17'
           Statement:
-            - {Effect: Allow, Action: rekognition:DetectLabels, Resource: '*'}
+            - {Effect: Allow, Action: ['rekognition:DetectLabels', 'rekognition:DetectFaces'], Resource: '*'}
             - {Effect: Allow, Action: ['sns:Subscribe', 'sns:Unsubscribe'], Resource: [!Ref AlertsTopic, !Sub '${AlertsTopic}:*']}
       Events:
         UploadUrl: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /upload-url, Method: POST}}
