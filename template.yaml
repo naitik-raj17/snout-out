@@ -13,6 +13,8 @@ Globals:
         SPOTS_TABLE: !Ref SpotsTable
         VOLUNTEERS_TABLE: !Ref VolunteersTable
         PHOTO_BUCKET: !Ref PhotoBucket
+        ALERTS_TOPIC: !Ref AlertsTopic
+        APP_URL: !Sub https://main.${WebApp.DefaultDomain}
 
 Resources:
   UserPool:
@@ -20,12 +22,15 @@ Resources:
     Properties:
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy: {MinimumLength: 8, RequireLowercase: true, RequireNumbers: true, RequireSymbols: false, RequireUppercase: false}
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
     Properties:
       UserPoolId: !Ref UserPool
       GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
       ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
 
   HttpApi:
@@ -39,6 +44,7 @@ Resources:
       RouteSettings:    # no login here, so cap what strangers can spend
         'POST /upload-url': {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
         'POST /reports': {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
+        'POST /spots/{id}/seen': {ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10}
       Auth:             # used by the volunteer routes (claim, done, volunteer)
         Authorizers:
           Cognito:
@@ -73,12 +79,26 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - {AllowedMethods: [PUT, GET], AllowedOrigins: ['*'], AllowedHeaders: ['*']}
+      LifecycleConfiguration:     # rejected or abandoned uploads
+        Rules: [{Id: drop-raw-uploads, Status: Enabled, Prefix: photos/, ExpirationInDays: 1}]
+
+  AlertsTopic:      # cold-night emails; each subscription only receives its own volunteer's messages
+    Type: AWS::SNS::Topic
+
+  WebApp:           # files are uploaded by scripts/deploy-web.sh
+    Type: AWS::Amplify::App
+    Properties: {Name: garam-kona}
+
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties: {AppId: !GetAtt WebApp.AppId, BranchName: main, Stage: PRODUCTION}
 
   ApiFn:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: src/
       Handler: api.handler
+      MemorySize: 1024    # blurring faces needs CPU
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref SpotsTable}
         - DynamoDBCrudPolicy: {TableName: !Ref VolunteersTable}
@@ -86,14 +106,48 @@ Resources:
         - Version: '2012-10-17'
           Statement:
             - {Effect: Allow, Action: rekognition:DetectLabels, Resource: '*'}
+            - {Effect: Allow, Action: ['sns:Subscribe', 'sns:Unsubscribe'], Resource: [!Ref AlertsTopic, !Sub '${AlertsTopic}:*']}
       Events:
         UploadUrl: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /upload-url, Method: POST}}
         Report:    {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /reports, Method: POST}}
         List:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /spots, Method: GET}}
+        Seen:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/seen', Method: POST}}
+        Claim:     {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/claim', Method: POST, Auth: {Authorizer: Cognito}}}
+        Done:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/done', Method: POST, Auth: {Authorizer: Cognito}}}
+        Me:        {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /volunteer, Method: GET, Auth: {Authorizer: Cognito}}}
+        SaveMe:    {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /volunteer, Method: POST, Auth: {Authorizer: Cognito}}}
+
+  ExpiryFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: jobs.expire
+      Policies: [DynamoDBCrudPolicy: {TableName: !Ref SpotsTable}]
+      Events:
+        Often: {Type: ScheduleV2, Properties: {ScheduleExpression: rate(15 minutes)}}
+
+  NudgeFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: jobs.nudge
+      Timeout: 300
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref SpotsTable}
+        - DynamoDBReadPolicy: {TableName: !Ref VolunteersTable}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertsTopic.TopicName}
+      Events:
+        Evening:
+          Type: ScheduleV2
+          Properties: {ScheduleExpression: 'cron(0 19 * * ? *)', ScheduleExpressionTimezone: Asia/Kolkata}
 
 Outputs:
   ApiUrl:
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  AppUrl:
+    Value: !Sub https://main.${WebApp.DefaultDomain}
+  WebAppId:
+    Value: !GetAtt WebApp.AppId
   UserPoolId:
     Value: !Ref UserPool
   UserPoolClientId:

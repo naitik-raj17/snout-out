@@ -2,22 +2,61 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { RekognitionClient } from '@aws-sdk/client-rekognition';
+import { S3Client } from '@aws-sdk/client-s3';
+import jpeg from 'jpeg-js';
+import { SNSClient } from '@aws-sdk/client-sns';
 
 Object.assign(process.env, { SPOTS_TABLE: 'S', VOLUNTEERS_TABLE: 'V', PHOTO_BUCKET: 'bucket', AWS_REGION: 'ap-south-1',
-  AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' });
-const { ddb } = await import('../src/spots.mjs');
+  AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test', ALERTS_TOPIC: 'topic', APP_URL: 'https://app.test' });
+const { ddb, createOrMergeSpot } = await import('../src/spots.mjs');
+const { hideFaces } = await import('../src/photos.mjs');
+const { expire, nudge } = await import('../src/jobs.mjs');
 const { handler } = await import('../src/api.mjs');
 
-let spots, labels, rekError;
-beforeEach(() => { spots = []; labels = []; rekError = null; });
+const plain = { data: Buffer.alloc(40 * 40 * 4, 200), width: 40, height: 40 };
+let spots, people, labels, faces, rekError, mail, minTemp, photoExists, saved;
+beforeEach(() => { spots = []; people = []; labels = []; faces = []; saved = []; rekError = null; mail = []; minTemp = 3; photoExists = true; });
 ddb.send = async ({ constructor: { name }, input }) => {
-  if (name === 'PutCommand') spots.push(input.Item);
-  return { Items: spots };
+  const rows = input.TableName === 'S' ? spots : people;
+  if (name === 'PutCommand') {
+    const i = rows.findIndex(r => r.sub && r.sub === input.Item.sub);
+    if (i >= 0) rows[i] = input.Item; else rows.push(input.Item);
+  }
+  if (name === 'GetCommand') return { Item: rows.find(r => (input.Key.sub ? r.sub === input.Key.sub : r.spotId === input.Key.spotId)) };
+  if (name === 'QueryCommand') return { Items: rows.filter(r => r.cell === input.ExpressionAttributeValues[':c']) };
+  if (name === 'UpdateCommand') return update(rows.find(r => r.spotId === input.Key.spotId), input);
+  return { Items: rows };
 };
-RekognitionClient.prototype.send = async () => { if (rekError) throw rekError; return { Labels: labels }; };
+// Enough of DynamoDB's conditions for the five updates the app makes
+function update(s, { ConditionExpression: c, UpdateExpression: u, ExpressionAttributeValues: v }) {
+  const late = s?.claimExpiresAt < v[':now'];
+  const ok = s && (c.startsWith('attribute_exists') ? s.status === 'OPEN' || (s.status === 'CLAIMED' && late)
+    : c.includes('claimedBy = :me') ? s.status === 'CLAIMED' && s.claimedBy === v[':me']
+    : c === '#s <> :done' || c === '#s = :open OR #s = :claimed' ? s.status !== 'DONE' : s.status === 'CLAIMED' && late);
+  if (!ok) throw Object.assign(new Error('cond'), { name: 'ConditionalCheckFailedException' });
+  if (u.includes('list_append')) Object.assign(s, { photos: [...s.photos, ...v[':p']], reports: s.reports + 1, urgent: v[':u'], animals: v[':a'], note: v[':n'] });
+  else if (u.includes('goneBy')) { if (v[':d']) s.goneBy = new Set([...(s.goneBy ?? []), ...v[':d']]); else { delete s.goneBy; s.lastSeenAt = v[':now']; } }
+  else if (u.includes('REMOVE')) { s.status = 'OPEN'; delete s.claimedBy; delete s.claimExpiresAt; }
+  else if (v[':a']) Object.assign(s, { status: 'DONE', afterPhoto: v[':a'], doneAt: v[':now'] });
+  else Object.assign(s, { status: 'CLAIMED', claimedBy: v[':me'], claimExpiresAt: v[':exp'] });
+  return { Attributes: { ...s } };
+}
+S3Client.prototype.send = async ({ constructor: { name }, input }) => {
+  if (name === 'PutObjectCommand') saved.push(input);
+  if (name !== 'GetObjectCommand') return {};
+  if (!photoExists) throw Object.assign(new Error('x'), { name: 'NoSuchKey' });
+  return { ContentLength: 100, Body: { transformToByteArray: async () => jpeg.encode(plain, 90).data } };
+};
+SNSClient.prototype.send = async ({ constructor: { name }, input }) => { mail.push({ name, ...input }); return { SubscriptionArn: 'sub-arn' }; };
+globalThis.fetch = async () => {
+  const ist = d => new Date(Date.now() + 5.5 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
+  return { ok: true, json: async () => ({ hourly: { time: [`${ist(0)}T12:00`, `${ist(1)}T05:00`], temperature_2m: [-9, minTemp] } }) };
+};
+RekognitionClient.prototype.send = async c => { if (rekError) throw rekError; return c.constructor.name === 'DetectFacesCommand' ? { FaceDetails: faces } : { Labels: labels }; };
 const label = (Name, boxes = 0) => ({ Name, Confidence: 95, Instances: Array(boxes).fill({}) });
-const req = async (routeKey, body) => {
-  const r = await handler({ routeKey, body: body && JSON.stringify(body) });
+const req = async (routeKey, body, sub, id) => {
+  const r = await handler({ routeKey, pathParameters: { id },
+    requestContext: sub && { authorizer: { jwt: { claims: { sub, email: `${sub}@example.com` } } } }, body: body && JSON.stringify(body) });
   return { code: r.statusCode, ...(Array.isArray(JSON.parse(r.body)) ? { list: JSON.parse(r.body) } : JSON.parse(r.body)) };
 };
 const photoKey = 'photos/123e4567-e89b-12d3-a456-426614174000.jpg';
@@ -41,7 +80,7 @@ test('a litter Rekognition only calls "Dog" is still urgent; a pair of adults is
   labels = [label('Dog', 3)];
   assert.equal((await report()).urgent, true);
   labels = [label('Dog', 2)];
-  assert.equal((await report()).urgent, false);
+  assert.equal((await report({ lat: 12.97 })).urgent, false);
 });
 
 test('adult cat is accepted, not urgent', async () => {
@@ -59,7 +98,7 @@ test('a chair is rejected and nothing is saved', async () => {
 test('bad input and unreadable photos get a 400', async () => {
   for (const bad of [{ photoKey: 'other/x.jpg' }, { photoKey: undefined }, { lat: '28' }, { lat: 120 }, { lon: undefined }])
     assert.equal((await report(bad)).code, 400);
-  rekError = Object.assign(new Error('x'), { name: 'InvalidS3ObjectException' });
+  rekError = Object.assign(new Error('x'), { name: 'InvalidImageFormatException' });
   assert.equal((await report()).code, 400);
   assert.equal((await handler({ routeKey: 'POST /reports', body: '{' })).statusCode, 400);
 });
@@ -72,4 +111,105 @@ test('GET /spots hides old finished spots and who claimed', async () => {
   assert.deepEqual(list.map(x => x.spotId), ['a', 'new']);
   assert.doesNotMatch(JSON.stringify(list), /secret-sub|Asha/);
   assert.match(list[0].photoUrl, /X-Amz-Expires=3600/);
+});
+
+const base = { lat: 28.61, lon: 77.21, photoKey, note: '', urgent: false, animals: 1 };
+
+test('a second report nearby joins the first, even across a cell edge', async () => {
+  labels = [label('Dog', 1)];
+  const a = await report({ lat: 28.61049 });
+  const b = await report({ lat: 28.61051, note: 'near the gate', young: true }); // ~2 m away, different cell
+  assert.deepEqual([a.merged, b.merged, b.reports, b.urgent, b.note], [false, true, 2, true, 'near the gate']);
+  assert.equal(b.spotId, a.spotId);
+  assert.equal((await report({ lat: 28.6125 })).merged, false); // ~220 m away
+  assert.equal(spots.length, 2);
+});
+
+test('finished or old spots are not joined', async () => {
+  const a = await createOrMergeSpot(base);
+  spots[0].status = 'DONE';
+  assert.notEqual((await createOrMergeSpot(base)).spotId, a.spotId);
+  spots[1].lastSeenAt -= 7 * 3600e3;
+  await createOrMergeSpot(base);
+  assert.equal(spots.length, 3);
+});
+
+test('one claim wins, only the claimer can close, with a real photo', async () => {
+  const { spotId } = await createOrMergeSpot(base);
+  const claim = who => req('POST /spots/{id}/claim', {}, who, spotId);
+  const done = (who, key = photoKey) => req('POST /spots/{id}/done', { afterPhotoKey: key }, who, spotId);
+  assert.deepEqual((await Promise.all([claim('a'), claim('b')])).map(r => r.code).sort(), [200, 409]);
+  assert.deepEqual((await req('GET /volunteer', null, 'a')).claims, [spotId]);
+  assert.equal((await done('b')).code, 409);
+  assert.equal((await done('a', 'nope')).code, 400);
+  photoExists = false; assert.equal((await done('a')).code, 400); photoExists = true;
+  const closed = await done('a');
+  assert.deepEqual([closed.code, closed.status], [200, 'DONE']);
+  assert.ok(closed.afterUrl);
+  assert.equal((await claim('b')).code, 409);
+});
+
+test('an expired claim shows as open, can be taken over, and is reopened by the job', async () => {
+  const { spotId } = await createOrMergeSpot(base);
+  await req('POST /spots/{id}/claim', {}, 'a', spotId);
+  spots[0].claimExpiresAt = Date.now() - 1;
+  assert.equal((await req('GET /spots')).list[0].status, 'OPEN');
+  assert.equal((await req('POST /spots/{id}/claim', {}, 'b', spotId)).code, 200);
+  assert.deepEqual(await expire(), { reopened: 0 });
+  spots[0].claimExpiresAt = Date.now() - 1;
+  assert.deepEqual(await expire(), { reopened: 1 });
+  assert.equal(spots[0].claimedBy, undefined);
+});
+
+test('cold-night email goes only to volunteers with open spots near them', async () => {
+  await createOrMergeSpot({ ...base, animals: 2, urgent: true });
+  await req('POST /volunteer', { lat: 28.62, lon: 77.2, alerts: true }, 'near');
+  await req('POST /volunteer', { lat: 19.07, lon: 72.87, alerts: true }, 'mumbai');
+  await req('POST /volunteer', { lat: 28.62, lon: 77.2, alerts: false }, 'quiet');
+  assert.equal(mail.filter(m => m.name === 'SubscribeCommand').length, 2);
+  mail = [];
+  assert.deepEqual(await nudge(), { emailed: 1, warm: 0, nothingNearby: 1, failed: 0 });
+  assert.equal(mail[0].MessageAttributes.volunteer.StringValue, 'near');
+  assert.match(mail[0].Message, /2 animals, URGENT, 1\.\d km away: https:\/\/app\.test\/#\/spot\//);
+  mail = []; minTemp = 12;
+  assert.equal((await nudge()).warm, 1);
+  assert.equal(mail.length, 0);
+  await req('POST /volunteer', { lat: 28.62, lon: 77.2, alerts: false }, 'near');
+  assert.equal(mail[0].name, 'UnsubscribeCommand');
+});
+
+test('the public photo is a new copy with faces hidden', async () => {
+  labels = [label('Dog', 1)];
+  faces = [{ Confidence: 99, BoundingBox: { Left: 0.25, Top: 0.25, Width: 0.5, Height: 0.5 } }];
+  const r = await report();
+  assert.equal(r.facesHidden, 1);
+  assert.match(spots[0].photos[0], /^spots\//); // never the uploaded file, which could still be swapped
+  assert.equal(saved[0].Key, spots[0].photos[0]);
+});
+
+test('hideFaces flattens the face and leaves the rest alone', () => {
+  const data = Buffer.from(Array.from({ length: 100 * 100 * 4 }, (_, i) => (i * 37) % 256)), before = Buffer.from(data);
+  hideFaces({ data, width: 100, height: 100 }, [{ Left: 0.4, Top: 0.4, Width: 0.2, Height: 0.2 }]);
+  const px = (b, x, y) => [...b.subarray((y * 100 + x) * 4, (y * 100 + x) * 4 + 3)];
+  assert.deepEqual(px(data, 50, 50), px(data, 51, 51));
+  assert.notDeepEqual(px(before, 50, 50), px(before, 51, 51));
+  assert.deepEqual(px(data, 10, 10), px(before, 10, 10));
+});
+
+test('"gone" needs two people, and "still here" undoes it', async () => {
+  const { spotId } = await createOrMergeSpot(base);
+  const dev = n => `123e4567-e89b-12d3-a456-42661417400${n}`;
+  const seen = (here, n) => req('POST /spots/{id}/seen', { here, device: dev(n) }, null, spotId);
+  const shown = async () => (await req('GET /spots')).list.length;
+  await seen(false, 1); await seen(false, 1);
+  assert.equal(await shown(), 1); // the same phone twice doesn't count
+  await seen(true, 2); await seen(false, 2);
+  assert.equal(await shown(), 1);
+  await seen(false, 3);
+  assert.equal(await shown(), 0);
+  await seen(true, 1);
+  assert.equal(await shown(), 1);
+  spots[0].lastSeenAt -= 49 * 3600e3;
+  assert.equal(await shown(), 0);
+  assert.equal((await req('POST /spots/{id}/seen', { here: 'yes', device: dev(1) }, null, spotId)).code, 400);
 });
