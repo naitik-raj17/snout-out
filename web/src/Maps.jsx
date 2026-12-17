@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { kindOf } from './spot.js'
@@ -26,11 +26,17 @@ function Resize() { // also drops Leaflet's own credit; OpenStreetMap's stays. T
 
 function Focus({ spots, active, me }) {
   const map = useMap(), fitted = useRef(false)
+  const [visible, setVisible] = useState(false) // fitting a hidden map (size 0) picks the wrong area
   useEffect(() => {
-    if (fitted.current || !spots?.length) return
+    const o = new ResizeObserver(([e]) => { map.invalidateSize(); setVisible(e.contentRect.width > 0) })
+    o.observe(map.getContainer())
+    return () => o.disconnect()
+  }, [map])
+  useEffect(() => {
+    if (fitted.current || !visible || !spots?.length) return
     fitted.current = true
     if (!active) map.fitBounds(spots.map(s => [s.lat, s.lon]), { padding: [50, 50], maxZoom: 15 })
-  }, [spots, active, map])
+  }, [spots, active, map, visible])
   const lat = active?.lat, lon = active?.lon
   useEffect(() => { if (lat != null) map.setView([lat, lon], Math.max(map.getZoom(), 15)) }, [lat, lon, map])
   useEffect(() => { if (me) map.setView([me.lat, me.lon], 14) }, [me, map])
