@@ -1,6 +1,8 @@
-# Garam Kona (गरम कोना, "warm corner")
+# Snout Out
 
-Garam Kona gets winter help to street dogs and cats. Anyone who sees a shivering animal takes a photo and reports it, with no account. A volunteer nearby claims the spot, brings dry bedding and food, and uploads an "after" photo that turns the pin green.
+*No snout left out.* #NoSnoutLeftOut
+
+Snout Out gets winter help to street dogs and cats. Anyone who sees a shivering animal takes a photo and reports it, with no account. A volunteer nearby claims the spot, brings dry bedding and food, and uploads an "after" photo that turns the pin green.
 
 **Live app:** https://main.d3s3hdhhxoz31i.amplifyapp.com
 
@@ -13,9 +15,12 @@ Built for **Winter Hacks, Bharat Builds Tour** (WeMakeDevs x AWS Builder Center)
 - **Report in seconds:** photo, location, send. Works in Hindi and English.
 - **AI check:** Amazon Rekognition rejects photos without a dog or cat. Puppies, kittens and groups of three or more are marked urgent.
 - **Privacy:** faces that Rekognition finds are pixelated before a photo is shown. It can miss some, so the app also asks people to keep others out of the photo.
+- **Live map** from Amazon Location Service, with your position and an accuracy ring. Tap it to open it full screen.
+- **Exact place:** GPS sets the pin, and you can slide the map or search a landmark to correct it.
+- **Installs like an app** on Android, iPhone and desktop, and opens without a connection. Reports still need one.
 - **No duplicates:** a report within 100 m of a spot seen in the last 6 hours joins that spot.
 - **One helper per spot:** a claim lasts 3 hours, then the spot reopens.
-- **Warm kit checklist:** what to bring, and what not to feed.
+- **Snug kit checklist:** what to bring, and what not to feed.
 - **Before and after slider** on finished spots.
 - **"Still there?":** two people saying "gone", or 48 hours without a sighting, takes a spot off the map.
 - **Share on WhatsApp** from every spot.
@@ -28,6 +33,7 @@ flowchart LR
   Phone[Phone: React app on Amplify Hosting] -->|JSON| API[API Gateway]
   Phone -->|photo, 5-minute link| S3[(S3, private)]
   Phone -->|log in| Cognito
+  Phone -->|maps, addresses, search| Location[Amazon Location Service]
   Cognito -.->|checks logins| API
   API --> Lambda[Lambda: api]
   Lambda --> S3
@@ -74,7 +80,7 @@ sam deploy --stack-name garam-kona --region ap-south-1 --capabilities CAPABILITY
 
 ## Code reused from Paala Alert
 
-The first commit is a copy of [Paala Alert](https://github.com/naitik-raj17/paala-alert), written earlier the same day (17 December 2026) for this event. Garam Kona keeps its SAM setup, weather forecast code and the idea of conditional writes.
+The first commit is a copy of [Paala Alert](https://github.com/naitik-raj17/paala-alert), written earlier the same day (17 December 2026) for this event. Snout Out keeps its SAM setup, weather forecast code and the idea of conditional writes.
 
 ## AI tools used
 

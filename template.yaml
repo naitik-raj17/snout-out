@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Garam Kona - winter help for street dogs and cats
+Description: Snout Out - winter help for street dogs and cats
 
 Globals:
   Function:
@@ -93,6 +93,18 @@ Resources:
     Type: AWS::Amplify::Branch
     Properties: {AppId: !GetAtt WebApp.AppId, BranchName: main, Stage: PRODUCTION}
 
+  MapKey:           # used in the browser, so it only works from our own site, for maps and addresses
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub ${AWS::StackName}-web
+      NoExpiry: true
+      Restrictions:
+        AllowActions: ['geo-maps:GetTile', 'geo-places:ReverseGeocode', 'geo-places:Suggest', 'geo-places:GetPlace']
+        AllowResources:
+          - !Sub arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default
+          - !Sub arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default
+        AllowReferers: [!Sub 'https://main.${WebApp.DefaultDomain}/*', 'http://localhost:4199/*']
+
   ApiFn:
     Type: AWS::Serverless::Function
     Properties:
@@ -149,6 +161,8 @@ Outputs:
     Value: !Sub https://main.${WebApp.DefaultDomain}
   WebAppId:
     Value: !GetAtt WebApp.AppId
+  MapKeyName:
+    Value: !Ref MapKey
   UserPoolId:
     Value: !Ref UserPool
   UserPoolClientId:

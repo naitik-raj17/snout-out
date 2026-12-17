@@ -39,12 +39,6 @@ export async function uploadPhoto(file) {
   return key
 }
 
-export const here = () => new Promise((ok, no) => {
-  if (!navigator.geolocation) return no(new Error('no location'))
-  navigator.geolocation.getCurrentPosition(
-    p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), no, { enableHighAccuracy: true, timeout: 10000 })
-})
-
 export function deviceId() {
   let id = localStorage.getItem('device')
   if (!id) localStorage.setItem('device', id = crypto.randomUUID())

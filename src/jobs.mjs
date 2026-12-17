@@ -36,7 +36,7 @@ export async function nudge() {
       const lines = near.slice(0, 10).map(s => `- ${s.animals} animal${s.animals === 1 ? '' : 's'}${s.urgent ? ', URGENT' : ''}, ` +
         `${s.km.toFixed(1)} km away: ${process.env.APP_URL}/#/spot/${s.spotId}`);
       await sns.send(new PublishCommand({ TopicArn: process.env.ALERTS_TOPIC,
-        Subject: `Garam Kona: ${n} help tonight (${t} C)`, // SNS subjects must be plain ASCII
+        Subject: `Snout Out: ${n} help tonight (${t} C)`, // SNS subjects must be plain ASCII
         Message: `Tonight drops to about ${t} °C near you. ${n} help:\n\n${lines.join('\n')}\n\n` +
           "Leave bedding and food nearby. Never touch an animal you don't know.",
         MessageAttributes: { volunteer: { DataType: 'String', StringValue: v.sub } } }));
