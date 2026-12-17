@@ -1,8 +1,28 @@
 import { useEffect, useState } from 'react'
 import { call, here, uploadPhoto } from './api.js'
 import { PlacePicker } from './Maps.jsx'
-import { whatsappUrl } from './spot.js'
+import { shareText, spotUrl, whatsappUrl } from './spot.js'
 import { useT } from './i18n.js'
+import { Card, Dog, Icon } from './ui.jsx'
+
+function Reported({ spot }) {
+  const t = useT(), [copied, setCopied] = useState(false)
+  const copy = () => navigator.clipboard.writeText(spotUrl(spot)).then(() => setCopied(true), () => {})
+  return <div className="stack" role="status">
+    <div className="mascot"><Dog /><span className="tag DONE">{t('live')}</span></div>
+    <div className="center"><h2 className="big">{t(spot.merged ? 'merged' : 'thanks')}</h2><p>{t(spot.merged ? 'mergedSub' : 'thanksSub')}</p></div>
+    <p className="dashed">{t('found', spot.animals, spot.urgent)} {spot.facesHidden > 0 && t('faces', spot.facesHidden)}</p>
+    <Card tag={t('shareTag')}>
+      <b>{t('preview')}</b>
+      <div className="bubble">{shareText(spot, t)}<a href={`#/spot/${spot.spotId}`}>{t('view')}</a></div>
+      <a className="btn whatsapp" href={whatsappUrl(spot, t)} target="_blank" rel="noreferrer"><Icon name="share" />{t('share')}</a>
+      <div className="pair"><button className="btn" onClick={copy}>{t(copied ? 'copied' : 'copy')}</button>
+        {navigator.share && <button className="btn" onClick={() => navigator.share({ text: shareText(spot, t), url: spotUrl(spot) }).catch(() => {})}>{t('more')}</button>}</div>
+    </Card>
+    <p className="center">{t('safety')}</p>
+    <a className="btn dark" href="#/"><Icon name="map" />{t('toMap')}</a>
+  </div>
+}
 
 export default function Report({ onSent }) {
   const t = useT()
@@ -28,36 +48,29 @@ export default function Report({ onSent }) {
     e.preventDefault(); setBusy(true); setError()
     try {
       const photoKey = await uploadPhoto(file)
-      const spot = await call('/reports', { method: 'POST', body: { photoKey, ...place, note: note.trim(), young } })
-      setResult(spot); onSent()
+      setResult(await call('/reports', { method: 'POST', body: { photoKey, ...place, note: note.trim(), young } }))
+      window.scrollTo(0, 0); onSent()
     } catch (err) { setError(err) }
     setBusy(false)
   }
-
-  if (result) return <div className="stack" role="status">
-    <h1>{t(result.merged ? 'merged' : 'thanks')}</h1>
-    <p>{t('found', result.animals, result.urgent)} {result.facesHidden > 0 && t('faces', result.facesHidden)}</p>
-    <img className="photo" src={result.photoUrl} alt={t('photoOf')} />
-    <a className="btn whatsapp" href={whatsappUrl(result, t)} target="_blank" rel="noreferrer">{t('share')}</a>
-    <a className="btn quiet" href={`#/spot/${result.spotId}`}>{t('view')}</a>
-  </div>
+  if (result) return <Reported spot={result} />
 
   const camera = <input type="file" accept="image/*" capture="environment" onChange={pick} disabled={busy} />
+  const steps = [['snap', !!file], ['whereStep', !!place], ['sendStep', false]]
   return <form className="stack" onSubmit={send}>
-    <h1>{t('report')}</h1>
-    {!file ? <label className="btn camera">{camera}<svg className="paw" viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="32" cy="39" rx="15" ry="13"/><circle cx="11" cy="26" r="7"/><circle cx="23" cy="12" r="7.5"/><circle cx="41" cy="12" r="7.5"/><circle cx="53" cy="26" r="7"/></svg>{t('takePhoto')}</label> : <>
-      {preview && <img className="photo" src={preview} alt={t('photoOf')} />}
-      <label className="btn quiet">{camera}{t('retake')}</label>
-    </>}
-    <p className="hint">{t('photoHint')}</p>
+    <ol className="steps">{steps.map(([k, ok], i) => <li key={k} className={ok ? 'ok' : ''}><span>{ok ? '✓' : i + 1}</span>{t(k)}</li>)}</ol>
+    {!file ? <label className="btn camera">{camera}<Dog asleep /><span className="row"><Icon name="camera" />{t('takePhoto')}</span></label>
+      : <Card className="photo-card">{preview && <img src={preview} alt={t('photoOf')} />}
+        <label className="btn small end">{camera}<Icon name="camera" />{t('retake')}</label></Card>}
+    <p className="dashed">{t('photoHint')}</p>
     {file && <>
-      <h2>{t('where')}</h2>
-      <p className="hint" role="status">{t(place ? 'located' : locating ? 'locating' : 'noLocation')}</p>
-      <PlacePicker value={place} onChange={setPlace} />
-      <label className="check"><input type="checkbox" checked={young} onChange={e => setYoung(e.target.checked)} />{t('young')}</label>
+      <Card tag={t('whereStep')} tagLeft><p role="status">{t(place ? 'located' : locating ? 'locating' : 'noLocation')}</p>
+        <PlacePicker value={place} onChange={setPlace} /></Card>
+      <label className="check solo"><input type="checkbox" checked={young} onChange={e => setYoung(e.target.checked)} /><b>{t('young')}</b></label>
       <label className="field">{t('note')}<input value={note} maxLength={200} placeholder={t('notePh')} onChange={e => setNote(e.target.value)} /></label>
       {error && <p className="error" role="alert">{t.error(error)}</p>}
-      <button className="btn primary" disabled={busy || !place}>{t(busy ? 'sending' : 'send')}</button>
+      <p className="center">{t('noAccount')}</p>
+      <button className="btn pink" disabled={busy || !place}><Icon name="send" />{t(busy ? 'sending' : 'send')}</button>
     </>}
   </form>
 }

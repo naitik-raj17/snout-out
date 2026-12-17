@@ -8,5 +8,10 @@ export const sortSpots = spots => [...spots].sort((a, b) =>
   ORDER.indexOf(kindOf(a)) - ORDER.indexOf(kindOf(b)) || b.reportedAt - a.reportedAt)
 
 export const spotUrl = s => `${location.origin}/#/spot/${s.spotId}`
-export const whatsappUrl = (s, t) => 'https://wa.me/?text=' + encodeURIComponent(
-  s.status === 'DONE' ? t('shareDone', spotUrl(s)) : t('shareText', s.animals, s.note, spotUrl(s)))
+export const shareText = (s, t) => (s.status === 'DONE' ? t('shareDone') : t('shareText', s.animals, s.note))
+export const whatsappUrl = (s, t) => 'https://wa.me/?text=' + encodeURIComponent(`${shareText(s, t)}\n${spotUrl(s)}`)
+
+export function metresBetween(a, b) {
+  const rad = Math.PI / 180, h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2
+  return 12742000 * Math.asin(Math.sqrt(h))
+}

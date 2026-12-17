@@ -89,6 +89,12 @@ async function route(e) {
         ConditionExpression: 'attribute_exists(spotId) AND (#s = :open OR (#s = :claimed AND claimExpiresAt < :now))',
         ExpressionAttributeValues: { ':open': 'OPEN', ':claimed': 'CLAIMED', ':me': me, ':exp': now + 3 * 3600e3, ':now': now },
       }, 'Someone else is already helping here.');
+    case 'POST /spots/{id}/release': // "I can't go anymore"
+      return updateSpot(e.pathParameters.id, {
+        UpdateExpression: 'SET #s = :open REMOVE claimedBy, claimExpiresAt',
+        ConditionExpression: '#s = :claimed AND claimedBy = :me',
+        ExpressionAttributeValues: { ':open': 'OPEN', ':claimed': 'CLAIMED', ':me': me },
+      }, 'This spot is no longer yours.');
     case 'POST /spots/{id}/done': {
       const { afterPhotoKey } = body;
       if (!PHOTO_KEY.test(afterPhotoKey)) return json(400, { error: 'An after-photo is needed.' });
