@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds web/ with the stack's settings and publishes it to Amplify Hosting.
-# Usage: ./scripts/deploy-web.sh [stack-name]
+# Usage: ./scripts/deploy-web.sh [stack-name]    (BUILD_ONLY=1 builds without publishing)
 set -euo pipefail
 STACK="${1:-garam-kona}"
 export AWS_DEFAULT_REGION="${AWS_REGION:-ap-south-1}" AWS_PAGER=""
@@ -11,9 +11,12 @@ cat > .env.local <<ENV
 VITE_API=$(get ApiUrl)
 VITE_USER_POOL_ID=$(get UserPoolId)
 VITE_USER_POOL_CLIENT_ID=$(get UserPoolClientId)
+VITE_REGION=$AWS_DEFAULT_REGION
+VITE_MAP_KEY=$(aws location describe-key --key-name "$(get MapKeyName)" --query Key --output text)
 ENV
 [ -d node_modules ] || npm ci
 npm run build
+[ -n "${BUILD_ONLY:-}" ] && exit 0
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 (cd dist && zip -qr "$TMP/site.zip" .)
 APP_ID=$(get WebAppId)

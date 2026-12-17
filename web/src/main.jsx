@@ -3,8 +3,8 @@ import { Amplify } from 'aws-amplify'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource/noto-sans-devanagari/devanagari-600.css'
 import '@fontsource/noto-sans-devanagari/devanagari-800.css'
-import 'leaflet/dist/leaflet.css'
 import './style.css'
+import './install.js'
 import App from './App.jsx'
 
 Amplify.configure({ Auth: { Cognito: {
