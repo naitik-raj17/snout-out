@@ -46,6 +46,7 @@ flowchart LR
 | `GET /spots` | No | Spots that need help, plus those closed in the last 24 hours |
 | `POST /spots/{id}/seen` | No | "Still here" or "gone" |
 | `POST /spots/{id}/claim` | Yes | Claim a spot for 3 hours |
+| `POST /spots/{id}/release` | Yes | Give up a claim so someone else can go |
 | `POST /spots/{id}/done` | Yes | Close a spot you claimed, with an after-photo |
 | `GET`, `POST /volunteer` | Yes | Your location, alerts and claims |
 

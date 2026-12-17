@@ -213,3 +213,11 @@ test('"gone" needs two people, and "still here" undoes it', async () => {
   assert.equal(await shown(), 0);
   assert.equal((await req('POST /spots/{id}/seen', { here: 'yes', device: dev(1) }, null, spotId)).code, 400);
 });
+
+test('only the claimer can give up a claim', async () => {
+  const { spotId } = await createOrMergeSpot(base);
+  await req('POST /spots/{id}/claim', {}, 'a', spotId);
+  assert.equal((await req('POST /spots/{id}/release', {}, 'b', spotId)).code, 409);
+  assert.equal((await req('POST /spots/{id}/release', {}, 'a', spotId)).status, 'OPEN');
+  assert.equal((await req('POST /spots/{id}/claim', {}, 'b', spotId)).code, 200);
+});

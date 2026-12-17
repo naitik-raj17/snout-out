@@ -43,10 +43,13 @@ function Focus({ spots, active, me }) {
   return null
 }
 
-export function SpotMap({ spots, active, me, onOpen }) {
+const youIcon = L.divIcon({ className: '', iconSize: [20, 20], html: '<span class="you"></span>' })
+
+export function SpotMap({ spots, active, me, you, onOpen }) {
   const t = useT()
   return <MapContainer center={INDIA} zoom={5} className="map" zoomControl={false}>
     <Tiles /><Resize /><Focus spots={spots} active={active} me={me} />
+    {you && <Marker position={[you.lat, you.lon]} icon={youIcon} title={t('you')} alt={t('you')} keyboard={false} />}
     {spots?.map(s => {
       const kind = kindOf(s), name = `${t(kind)}, ${t('animals', s.animals)}`
       return <Marker key={s.spotId} position={[s.lat, s.lon]} icon={pin(kind, s.spotId === active?.spotId)}
@@ -62,6 +65,6 @@ function Pick({ value, onChange }) {
   const icon = useMemo(() => pin('OPEN', true), [])
   return value && <Marker position={[lat, lon]} icon={icon} alt="" />
 }
-export const PlacePicker = props => <MapContainer center={INDIA} zoom={4} className="map picker">
+export const PlacePicker = props => <MapContainer center={INDIA} zoom={4} className="map">
   <Tiles /><Resize /><Pick {...props} />
 </MapContainer>

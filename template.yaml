@@ -113,6 +113,7 @@ Resources:
         List:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /spots, Method: GET}}
         Seen:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/seen', Method: POST}}
         Claim:     {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/claim', Method: POST, Auth: {Authorizer: Cognito}}}
+        Release:   {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/release', Method: POST, Auth: {Authorizer: Cognito}}}
         Done:      {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: '/spots/{id}/done', Method: POST, Auth: {Authorizer: Cognito}}}
         Me:        {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /volunteer, Method: GET, Auth: {Authorizer: Cognito}}}
         SaveMe:    {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /volunteer, Method: POST, Auth: {Authorizer: Cognito}}}

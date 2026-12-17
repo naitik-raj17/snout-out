@@ -50,3 +50,11 @@ export function deviceId() {
   if (!id) localStorage.setItem('device', id = crypto.randomUUID())
   return id
 }
+
+// Tonight's low, 6 PM to 8 AM. Sends only a rounded location (about 11 km).
+export async function tonightLow({ lat, lon }) {
+  const q = new URLSearchParams({ latitude: lat.toFixed(1), longitude: lon.toFixed(1), hourly: 'temperature_2m', timezone: 'Asia/Kolkata', forecast_days: 2 })
+  const { hourly: h } = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}`)).json()
+  const day = h.time[0].slice(0, 10), next = h.time[24].slice(0, 10)
+  return Math.round(Math.min(...h.temperature_2m.filter((_, i) => h.time[i] >= `${day}T18:00` && h.time[i] <= `${next}T08:00`)))
+}
