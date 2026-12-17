@@ -16,8 +16,10 @@ export async function checkAnimal(key) {
   const names = Labels.map(l => l.Name);
   const count = n => Labels.find(l => l.Name === n)?.Instances?.length ?? 0;
   const animal = ['Dog', 'Cat', 'Puppy', 'Kitten'].some(n => names.includes(n));
-  return { animal, urgent: names.includes('Puppy') || names.includes('Kitten'),
-    animals: Math.max(count('Dog') + count('Cat'), animal ? 1 : 0) };
+  const animals = Math.max(count('Dog') + count('Cat'), animal ? 1 : 0);
+  // Puppies score ~100 up close, but in wide shots of a litter only ~55, the same as adult dogs.
+  // So a group of 3 or more is urgent too: a false alarm costs less than a missed litter.
+  return { animal, animals, urgent: names.includes('Puppy') || names.includes('Kitten') || animals >= 3 };
 }
 
 // Tonight: always create. Friday: join a nearby open spot instead.
