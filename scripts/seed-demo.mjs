@@ -17,18 +17,21 @@ const at = (north, east) => ({ lat: +(LAT + north / 111320).toFixed(6), lon: +(L
 const around = (p, metres) => { const a = rnd() * 2 * Math.PI, r = Math.sqrt(rnd()) * metres; return at(p[0] + r * Math.sin(a), p[1] + r * Math.cos(a)) }
 
 // Your own photos. Not under photos/: the bucket deletes that folder's files after a day.
+// A photo named after a spot (demo-spot-03.jpg) goes on that spot only; the rest take turns on the others.
 const dir = new URL('./demo-photos/', import.meta.url)
 const files = (await readdir(dir).catch(() => [])).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort()
-const photos = await Promise.all(files.map(async (f, i) => {
-  const ext = f.split('.').pop().toLowerCase().replace('jpg', 'jpeg'), Key = `spots/demo/${i + 1}.${ext}`
+const uploaded = await Promise.all(files.map(async f => {
+  const name = f.replace(/\.[^.]+$/, ''), ext = f.split('.').pop().toLowerCase().replace('jpg', 'jpeg'), Key = `spots/demo/${name}.${ext}`
   await s3.send(new PutObjectCommand({ Bucket, Key, Body: await readFile(new URL(f, dir)), ContentType: `image/${ext}` }))
-  return Key
+  return [name, Key]
 }))
+const own = Object.fromEntries(uploaded.filter(([name]) => name.startsWith('demo-spot-')))
+const photos = uploaded.filter(([name]) => !own[name]).map(([, Key]) => Key)
 let n = 0
 const photo = () => (photos.length ? photos[n++ % photos.length] : undefined)
 
 const spot = (spotId, place, o) => {
-  const p = photo()
+  const p = own[spotId] ?? photo()
   return { spotId, ...place, cell: `${place.lat.toFixed(3)}_${place.lon.toFixed(3)}`, status: 'OPEN', urgent: false, animals: 1, note: '', injured: false, injuryReason: null,
     photos: p ? [p] : [], reports: 1, reportedAt: now - 20 * MIN, lastSeenAt: now - 10 * MIN, demo: true, ...o }
 }
@@ -82,5 +85,5 @@ const rsvps = Array.from({ length: 23 }, (_, i) => ({ eventId: 'demo-snoutfest',
 
 await removeDemo()
 await Promise.all([put('Spots', [...spots, ...past]), put('Rescues', rescues), put('Handoffs', handoffs), put('Volunteers', volunteers), put('Needs', needs), put('Events', events), put('Rsvps', rsvps)])
-console.log(`Demo data added around ${LAT}, ${LON}: ${spots.length} spots, ${past.length} past spots, ${photos.length} photos.`)
+console.log(`Demo data added around ${LAT}, ${LON}: ${spots.length} spots, ${past.length} past spots, ${uploaded.length} photos.`)
 console.log(`App:         ${appUrl}\nRescue link: ${appUrl}/#/case/${token}`)
