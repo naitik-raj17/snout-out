@@ -37,7 +37,7 @@ const paths = {
 export const Icon = ({ name }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]} /></svg>
 
 // The second O is Snoot's nose
-export const Logo = () => <span className="logo" role="img" aria-label="Snout Out!"><span aria-hidden="true">SNOUT&nbsp;</span>
+export const Logo = () => <span className="logo" role="img" aria-label="Snout Out!"><img className="paw" src="/icon.svg" alt="" /><span aria-hidden="true">SNOUT&nbsp;</span>
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F2B880" stroke="#141414" strokeWidth="4" /><path d="M20 32C6 23 7 10 14.500 10Q18.500 10 20 14Q21.500 10 25.500 10C33 10 34 23 20 32z" fill="#141414" /><ellipse cx="14.500" cy="15.500" rx="2.600" ry="1.800" fill="#fff" /></svg>
   <span aria-hidden="true">UT!</span></span>
 
