@@ -1,0 +1,55 @@
+1
+00:00:00,000 --> 00:00:07,000
+This is Snout Out. No snout left out.
+
+2
+00:00:07,000 --> 00:00:21,000
+Every winter night, street puppies and kittens sleep on cold concrete. People want to help, but they don't know where help is needed, or if someone already went.
+
+3
+00:00:21,000 --> 00:00:31,000
+Snout Out fixes that in three steps: snap a photo, a Scout claims the spot, and the animal gets a warm corner.
+
+4
+00:00:31,000 --> 00:00:46,000
+Here is the app, with seeded demo data around Jaipur. The map comes from Amazon Location Service. Red pins are tiny snouts, orange are shivering, and blue means a Scout is on the way.
+
+5
+00:00:46,000 --> 00:00:54,500
+Anyone can report, no account needed. A photo of a wall? Rekognition finds no dog or cat, so it's turned away.
+
+6
+00:00:54,500 --> 00:01:05,500
+Now a real photo of a street dog. It uploads straight to Amazon S3, Rekognition finds the dog and checks for faces, and the spot is live.
+
+7
+00:01:05,500 --> 00:01:21,000
+A volunteer, a Snout Scout, taps Scout's on it. The spot is theirs for three hours. The Snug kit says what to bring: a dry sack, a box, water and plain food.
+
+8
+00:01:21,000 --> 00:01:29,500
+They add an after-photo, the pin turns green, and they earn Boops and badges.
+
+9
+00:01:29,500 --> 00:01:42,500
+Two Scouts tap at the same second? A DynamoDB conditional write lets only one win. One phone gets the spot. The other gets a 409: someone is already helping.
+
+10
+00:01:42,500 --> 00:01:48,500
+Scouts can turn on cold-night alerts.
+
+11
+00:01:48,500 --> 00:01:58,500
+At 7 every evening, EventBridge Scheduler runs a Lambda that checks the forecast. At 6 degrees or lower, Amazon SNS emails the open spots nearby.
+
+12
+00:01:58,500 --> 00:02:13,500
+Injured animals get a one-tap handoff to a local rescue. Quests rank hostels by help given. And Shiver spots shows where animals are reported again and again, so a permanent warm box can go there.
+
+13
+00:02:13,500 --> 00:02:31,500
+Everything runs on AWS. Amplify hosts the app, Cognito handles login, API Gateway and Lambda run the API, S3 stores photos, Rekognition checks them, DynamoDB keeps the spots, and SAM deploys it all.
+
+14
+00:02:31,500 --> 00:02:42,500
+One rule: leave bedding and food nearby, but never touch an animal you don't know. Snout Out. No snout left out.
