@@ -2,8 +2,8 @@
 
 <img src="docs/banner.svg" alt="Snout Out: No snout left out. Paw prints walk across a yellow banner while snow falls." width="100%">
 
-[![Live app](https://img.shields.io/badge/🐾_Try_the_live_app-FFE14D?style=for-the-badge&labelColor=141414)](https://main.d2wdts7uu2seid.amplifyapp.com)
-[![Watch the demo](https://img.shields.io/badge/▶_Watch_the_demo-FF4D6D?style=for-the-badge&labelColor=141414)](YOUTUBE_LINK)
+[![Live app](https://img.shields.io/badge/🐾_Try_the_live_app-FFE14D?style=for-the-badge&labelColor=141414)](https://main.d3s3hdhhxoz31i.amplifyapp.com)
+[![Watch the demo](https://img.shields.io/badge/▶_Watch_the_demo-FF4D6D?style=for-the-badge&labelColor=141414)](docs/snout-out-demo.mp4)
 [![Built on AWS](https://img.shields.io/badge/Built_on-AWS-FF9900?style=for-the-badge&labelColor=141414)](#-built-on-aws)
 [![Winter Hacks 2026](https://img.shields.io/badge/Winter_Hacks-17–20_Dec_2026-5AA9F0?style=for-the-badge&labelColor=141414)](#-made-for-winter-hacks)
 
@@ -22,9 +22,9 @@
 
 <div align="center">
 
-<a href="YOUTUBE_LINK"><img src="docs/video-thumb.png" alt="Play the Snout Out demo video" width="720"></a>
+<a href="docs/snout-out-demo.mp4"><img src="docs/video-thumb.png" alt="Play the Snout Out demo video" width="720"></a>
 
-*Under 3 minutes: the problem, the app on a phone, and what AWS does behind it.*
+*1 min 46 s: the problem, the real app on a phone, and what AWS does behind it. Click the picture to play.*
 
 </div>
 
@@ -61,7 +61,7 @@ They bring a dry sack and plain food, then snap an **after-photo**. The pin turn
 <summary><b>🐕 I just saw a shivering dog or cat</b></summary>
 <br>
 
-1. Open **[the app](https://main.d2wdts7uu2seid.amplifyapp.com)** on your phone.
+1. Open **[the app](https://main.d3s3hdhhxoz31i.amplifyapp.com)** on your phone.
 2. Tap the big pink **Snap** button and take a photo. Stay a few steps away, and keep people out of the photo.
 3. Your phone's GPS sets the place. Slide the map or search a landmark if it's off.
 4. Tick **"There are puppies or kittens"** or **"Looks hurt"** if you can see it.

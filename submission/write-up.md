@@ -22,6 +22,6 @@ Amplify Hosting (web app), Cognito (volunteer login), API Gateway and Lambda (AP
 
 **Demo note:** the video uses seeded demo data, clearly labelled DEMO DATA in the app.
 
-**Live app:** https://main.d2wdts7uu2seid.amplifyapp.com
+**Live app:** https://main.d3s3hdhhxoz31i.amplifyapp.com
 **Code:** https://github.com/naitik-raj17/snout-out
 **Video:** YOUTUBE_LINK
