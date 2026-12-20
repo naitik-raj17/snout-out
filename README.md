@@ -321,8 +321,6 @@ The seed adds these, all marked `demo: true` and labelled **DEMO DATA** in the a
 Built during **Winter Hacks, 17–20 December 2026**, on the Bharat Builds Tour (WeMakeDevs x AWS Builder Center).
 
 - 📁 **`submission/`** has the slide deck, the voice-over script for the demo video, its captions and the write-up for the Winter Hacks form.
-- ♻️ **Code reused:** the first commit is a copy of [Paala Alert](https://github.com/naitik-raj17/paala-alert), written earlier the same day (17 December 2026) for this event. Snout Out keeps its SAM setup, weather forecast code and the idea of conditional writes.
-- 🤖 **AI tools used:** Claude helped plan the project, and Claude Code helped write the code, tests, docs, demo video and slides.
 
 ### 🙏 Credits
 
