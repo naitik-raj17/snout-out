@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Snout Out: No snout left out. Paw prints walk across a yellow banner while snow falls.">
+<style>
+.snow{fill:#fff;opacity:.9;animation:fall linear infinite}
+@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(400px)}}
+.paw{fill:#141414;opacity:0;animation:step 6s infinite}
+@keyframes step{0%{opacity:0}8%{opacity:.9}55%{opacity:.9}70%{opacity:0}100%{opacity:0}}
+.wag{transform-origin:600px 150px;animation:wag 2.4s ease-in-out infinite}
+@keyframes wag{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.blink{animation:blink 1.6s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+</style>
+<rect width="1200" height="360" rx="28" fill="#FFE14D"/>
+<defs><g id="p"><ellipse cx="0" cy="12" rx="13" ry="11"/><ellipse cx="-14" cy="-6" rx="5" ry="7"/><ellipse cx="-5" cy="-13" rx="5" ry="7"/><ellipse cx="6" cy="-13" rx="5" ry="7"/><ellipse cx="15" cy="-6" rx="5" ry="7"/></g></defs>
+<g>
+<use href="#p" class="paw" x="80" y="322" style="animation-delay:0s" transform="rotate(10 80 322)"/>
+<use href="#p" class="paw" x="150" y="300" style="animation-delay:.4s"/>
+<use href="#p" class="paw" x="220" y="330" style="animation-delay:.8s"/>
+<use href="#p" class="paw" x="290" y="306" style="animation-delay:1.2s"/>
+<use href="#p" class="paw" x="910" y="322" style="animation-delay:2.4s"/>
+<use href="#p" class="paw" x="980" y="300" style="animation-delay:2.8s"/>
+<use href="#p" class="paw" x="1050" y="330" style="animation-delay:3.2s"/>
+<use href="#p" class="paw" x="1120" y="306" style="animation-delay:3.6s"/>
+</g>
+<g class="wag">
+<rect x="370" y="60" width="460" height="118" rx="24" fill="#FFE14D" stroke="#141414" stroke-width="8" transform="rotate(-3 600 119)"/>
+<text x="600" y="147" text-anchor="middle" textLength="400" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="72" fill="#141414" transform="rotate(-3 600 119)">SNOUT OUT!</text>
+</g>
+<text x="600" y="235" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="34" fill="#141414">No snout left out. <tspan class="blink">🐾</tspan></text>
+<text x="600" y="278" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#141414">A warm corner for street dogs and cats, every winter night</text>
+<g>
+<circle class="snow" cx="60" cy="0" r="5" style="animation-duration:7s"/><circle class="snow" cx="180" cy="0" r="3" style="animation-duration:5s;animation-delay:1s"/>
+<circle class="snow" cx="330" cy="0" r="4" style="animation-duration:6s;animation-delay:2s"/><circle class="snow" cx="450" cy="0" r="3" style="animation-duration:8s;animation-delay:.5s"/>
+<circle class="snow" cx="560" cy="0" r="5" style="animation-duration:6.5s;animation-delay:3s"/><circle class="snow" cx="700" cy="0" r="3" style="animation-duration:5.5s;animation-delay:1.5s"/>
+<circle class="snow" cx="820" cy="0" r="4" style="animation-duration:7.5s;animation-delay:2.5s"/><circle class="snow" cx="940" cy="0" r="5" style="animation-duration:6s;animation-delay:.2s"/>
+<circle class="snow" cx="1060" cy="0" r="3" style="animation-duration:5s;animation-delay:3.5s"/><circle class="snow" cx="1150" cy="0" r="4" style="animation-duration:7s;animation-delay:1.2s"/>
+<circle class="snow" cx="260" cy="0" r="2" style="animation-duration:4.5s;animation-delay:2.2s"/><circle class="snow" cx="1000" cy="0" r="2" style="animation-duration:4.8s;animation-delay:.8s"/>
+</g>
+</svg>
