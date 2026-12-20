@@ -31,7 +31,7 @@ The map shows **demo data** around Jaipur, clearly labelled **DEMO DATA**.
 
 <a href="docs/snout-out-demo.mp4"><img src="docs/video-thumb.png" alt="Play the Snout Out demo video" width="720"></a>
 
-*1 min 46 s: the problem, the real app on a phone, and what AWS does behind it. Click the picture to play.*
+*1 min 57 s: the problem, the real app on a phone, and what AWS does behind it. Click the picture to play.*
 
 </div>
 
