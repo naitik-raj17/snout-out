@@ -11,6 +11,13 @@
 
 **Snout Out** puts every shivering street dog and cat on one live map,<br>sends one volunteer to each, and turns the pin green when the animal is warm.
 
+<br>
+
+## 👉 Use the app: **[main.d3s3hdhhxoz31i.amplifyapp.com](https://main.d3s3hdhhxoz31i.amplifyapp.com)**
+
+📱 Open it in any phone browser. Nothing to install, and you can report a spot without an account.<br>
+The map shows **demo data** around Jaipur, clearly labelled **DEMO DATA**.
+
 </div>
 
 > [!WARNING]
